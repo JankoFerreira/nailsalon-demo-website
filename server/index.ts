@@ -345,6 +345,11 @@ if (existsSync(distDir)) {
     // Only Vite's hashed bundles are safe to cache forever.
     if (c.res.status === 200 && /-[\w-]{8}\.\w+$/.test(c.req.path)) c.res.headers.set('Cache-Control', 'public, max-age=31536000, immutable');
   });
+  // The page itself must never be cached, so visitors always get the latest build after a redeploy.
+  app.use('*', async (c, next) => {
+    await next();
+    if (c.res.headers.get('content-type')?.includes('text/html')) c.res.headers.set('Cache-Control', 'no-cache');
+  });
   app.use('*', serveStatic({ root: distDir }));
   app.get('*', (c) => c.html(indexHtml));
 }
