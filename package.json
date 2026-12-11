@@ -11,7 +11,8 @@
     "build:live": "tsc && VITE_BASE=/ VITE_API_URL=/api vite build",
     "build:server": "tsc -p tsconfig.server.json && esbuild server/index.ts --bundle --platform=node --target=node22 --format=esm --outfile=dist-server/index.mjs --packages=bundle",
     "start": "node --disable-warning=ExperimentalWarning dist-server/index.mjs",
-    "preview": "vite preview --host 0.0.0.0"
+    "preview": "vite preview --host 0.0.0.0",
+    "build:demo": "tsc && VITE_BASE=/ vite build"
   },
   "dependencies": {
     "@fontsource/bodoni-moda": "^5.3.1",

@@ -4,7 +4,10 @@ WORKDIR /app
 COPY package.json package-lock.json ./
 RUN npm ci
 COPY . .
-RUN npm run build:live && npm run build:server
+# DEMO_MODE=true: every visitor gets a private sandbox in their browser (for showing prospects).
+# DEMO_MODE=false (default): real bookings stored in the server database.
+ARG DEMO_MODE=false
+RUN if [ "$DEMO_MODE" = "true" ]; then npm run build:demo; else npm run build:live; fi && npm run build:server
 
 FROM node:22-alpine
 WORKDIR /app

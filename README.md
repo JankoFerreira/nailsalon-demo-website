@@ -16,6 +16,10 @@ Demo site for a fictional South African lash, brow & nail studio, with its own o
 
 Demo mode is what GitHub Pages deploys on every push to `main`, so prospects can try the booking flow and the dashboard straight away.
 
+## Demo mode on your own domain
+
+Set the build variable `DEMO_MODE=true` in Coolify and redeploy: the site then runs in demo mode (private sandbox per visitor, demo login pre-filled) on your domain, e.g. nailsalon.ferion.co.za.
+
 ## Deploying live on Coolify
 
 1. In Coolify, add a new resource from this GitHub repo with build pack **Dockerfile**.
