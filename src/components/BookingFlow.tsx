@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState, type FormEvent } from 'react';
-import { images, serviceCategories } from '../data/site';
+import { serviceCategories } from '../data/site';
 import { api, ApiError } from '../booking';
 import { useSalonData } from '../booking/useSalonData';
 import { eligibleStaff, openingWindow } from '../booking/slots';
@@ -35,7 +35,7 @@ function icsFile(b: BookingT, title: string, location: string) {
   return `data:text/calendar;charset=utf-8,${encodeURIComponent(body)}`;
 }
 
-export function Booking({ studioId, categoryId, onStudio, onCategory }: Props) {
+export function BookingFlow({ studioId, categoryId, onStudio, onCategory }: Props) {
   const data = useSalonData();
   const [step, setStep] = useState(0);
   const [serviceId, setServiceId] = useState('');
@@ -195,19 +195,8 @@ export function Booking({ studioId, categoryId, onStudio, onCategory }: Props) {
   );
 
   return (
-    <section className="booking" id="book" aria-labelledby="booking-title">
-      <div className="booking-media" aria-hidden="true">
-        <img src={images.booking} alt="" loading="lazy" decoding="async" />
-      </div>
-      <div className="booking-panel section">
-        <span className="watermark" aria-hidden="true">Your hour</span>
-        <p className="eyebrow" data-reveal>Book online</p>
-        <h2 id="booking-title" data-reveal>Your hour is waiting.</h2>
-        <p className="booking-intro" data-reveal>
-          Choose your treatment, pick a time that suits you and you’re booked. Instant confirmation, no account needed.
-        </p>
-
-        <div className="bk" ref={flowRef} data-reveal>
+    <div className="bk-wrap">
+        <div className="bk" ref={flowRef}>
           {confirmed && service ? (
             <div className="bk-done" role="status">
               <span className="bk-check" aria-hidden="true" />
@@ -407,7 +396,6 @@ export function Booking({ studioId, categoryId, onStudio, onCategory }: Props) {
           )}
         </div>
         {api.mode === 'demo' && <p className="bk-demo">Demo mode: bookings are saved in this browser only.</p>}
-      </div>
-    </section>
+    </div>
   );
 }

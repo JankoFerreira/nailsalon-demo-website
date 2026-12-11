@@ -1,38 +1,48 @@
-# Aurelia Beauty House — salon demo website
+# Aurelia Beauty House — salon website + booking system
 
-A polished demo site for a fictional South African lash, brow & nail studio, built by [Ferion](https://ferion.co.za) with React, TypeScript and Vite. Deployed to GitHub Pages on every push to `main`.
+Demo site for a fictional South African lash, brow & nail studio, with its own online booking and a studio dashboard. Built by [Ferion](https://ferion.co.za) in React + TypeScript.
 
-## Run locally
+- **Website:** clients pick a studio, treatment, team member, date and an open time slot, then get a booking reference (plus a calendar file).
+- **Dashboard:** `/#/admin` (or "Staff login" in the footer). Includes an overview, a day calendar per team member, bookings (complete / no-show / cancel / reschedule, phone & walk-in bookings, CSV export), blocked time, services & prices, team, opening hours and booking rules.
+
+## Two modes
+
+| | Demo mode | Live mode |
+|---|---|---|
+| Where | GitHub Pages | Your server (Docker / Coolify) |
+| Data | Saved in each visitor's browser (sample bookings included) | SQLite database on the server, shared by every device |
+| Admin login | `demo@aurelia.co.za` / `demo1234` (pre-filled) | `ADMIN_EMAIL` / `ADMIN_PASSWORD` |
+| Build | `npm run build` | `npm run build:live && npm run build:server` |
+
+Demo mode is what GitHub Pages deploys on every push to `main`, so prospects can try the booking flow and the dashboard straight away.
+
+## Deploying live on Coolify
+
+1. In Coolify, add a new resource from this GitHub repo with build pack **Dockerfile**.
+2. Set environment variables:
+   - `ADMIN_EMAIL`: the salon owner's email
+   - `ADMIN_PASSWORD`: at least 10 characters. Changing it later and redeploying resets the password.
+3. Add a **persistent volume** mounted at `/data` (this holds the database, so don't skip it).
+4. Port `3000`, then set the domain (e.g. `aurelia.ferion.co.za`). HTTPS is required for the login cookie.
+
+The server double-checks every booking inside a database transaction, so two people can't book the same slot.
+
+## Local development
 
 ```bash
 npm install
-npm run dev
+npm run dev                         # demo mode
+npm run dev:server & npm run dev:live   # live mode against a local API (admin@aurelia.local / change-me-please)
 ```
 
-## Re-skinning it for a new prospect
-
-1. **Content** – edit `src/data/site.ts`: business name, studios, phone/WhatsApp, Fresha links, services & prices, reviews, FAQ.
-2. **Colours & fonts** – edit the variables at the top of `src/styles/app.css`.
-3. **Photos** – replace the WebP files in `public/assets/` (keep the same names, or update `site.ts`).
-4. **SEO** – update the title, description, Open Graph tags and JSON-LD in `index.html`.
-   Remove the `noindex` meta tag when launching for a real client.
-
-## Features
-
-- Responsive from 320px phones to wide desktops, with a full-screen mobile menu
-- Tabbed service & price menu (nails, lashes, brows, add-ons)
-- Booking picker (studio + treatment) that hands off to Fresha or WhatsApp
-- WhatsApp-style chat popup that continues in WhatsApp
-- Swipeable gallery with lightbox, review carousel, FAQ accordion
-- Desktop-only custom cursor; respects reduced-motion preferences
-- Self-hosted fonts and compressed WebP images (~0.8 MB of photos total)
-
-## Structure
+## Where things are
 
 ```
-src/
-  data/site.ts        all salon content
-  components/         one file per section
-  hooks/ lib/         small helpers
-  styles/app.css      all styles
+src/App.tsx, src/App.css      the website
+src/components/BookingFlow    online booking box
+src/admin/                    studio dashboard
+src/booking/                  shared booking logic (availability, seed data, demo + live API clients)
+server/                       Hono + SQLite API for live mode
 ```
+
+Re-skinning for another salon: edit `src/booking/seed.ts` (studios, team, services, hours), `src/data/site.ts` (name, WhatsApp, categories) and the website text in `src/App.tsx`.

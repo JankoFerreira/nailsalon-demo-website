@@ -282,3 +282,15 @@
 }
 .adm-cal-item--short { flex-direction: row; align-items: center; gap: 6px; padding-block: 2px; }
 .adm-cal-item--short small { flex: 1; }
+
+/* Undo website-wide rules inside the dashboard */
+html.adm-root body, html.adm-root label { cursor: auto; }
+html.adm-root a, html.adm-root button, html.adm-root summary { cursor: pointer; }
+html.adm-root input, html.adm-root textarea { cursor: text; }
+.adm-side nav a { text-transform: none; letter-spacing: 0; font-weight: 400; }
+.adm nav a:hover { color: var(--paper); }
+.adm dl, .adm-detail dl { margin-top: 0; }
+.adm dt, .adm dd { color: inherit; }
+.adm dt { color: #6f5868; }
+.adm h3 { margin-top: 0; }
+.adm-side nav { justify-content: stretch; gap: 4px; }

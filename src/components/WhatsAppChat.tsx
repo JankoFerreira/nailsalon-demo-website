@@ -1,13 +1,12 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { business } from '../data/site';
 import { whatsappLink } from '../lib/whatsapp';
-import { useScrolledPast } from '../hooks/useScrollY';
-import { ArrowUpIcon, CloseIcon, SendIcon, WhatsAppIcon } from './Icons';
+import { CloseIcon, SendIcon, WhatsAppIcon } from './Icons';
 
 const quickReplies = ['I’d like to book an appointment', 'What are your prices?', 'Do you sell gift vouchers?'];
 
-export function FloatingActions() {
-  const showTop = useScrolledPast(1.2);
+/** WhatsApp button that opens a WhatsApp-style chat popup; sending continues in WhatsApp. */
+export function WhatsAppChat() {
   const [open, setOpen] = useState(false);
   const [message, setMessage] = useState('');
   const [typing, setTyping] = useState(true);
@@ -15,6 +14,7 @@ export function FloatingActions() {
   const toggleRef = useRef<HTMLButtonElement>(null);
 
   useEffect(() => {
+    document.documentElement.classList.toggle('wa-open', open);
     if (!open) return;
     setTyping(true);
     const timer = window.setTimeout(() => setTyping(false), 900);
@@ -34,26 +34,19 @@ export function FloatingActions() {
   }, [open]);
 
   const send = (text: string) => {
-    const body = text.trim() || 'Hi Aurelia!';
-    window.open(whatsappLink(body), '_blank', 'noopener,noreferrer');
+    window.open(whatsappLink(text.trim() || 'Hi Aurelia!'), '_blank', 'noopener,noreferrer');
     setMessage('');
     setOpen(false);
   };
-
   const onSubmit = (event: FormEvent) => {
     event.preventDefault();
     send(message);
   };
-
   const time = new Date().toLocaleTimeString('en-ZA', { hour: '2-digit', minute: '2-digit' });
 
   return (
-    <div className={`floating-actions${open ? ' chat-open' : ''}`}>
-      <a className={`back-to-top${showTop ? ' is-visible' : ''}`} href="#top" aria-label="Back to top" data-cursor="Top" tabIndex={showTop ? 0 : -1}>
-        <ArrowUpIcon />
-      </a>
-
-      <div className="wa-chat" role="dialog" aria-label="Chat with Aurelia on WhatsApp" aria-hidden={!open} inert={!open}>
+    <>
+      <div className={`wa-chat${open ? ' is-open' : ''}`} role="dialog" aria-label="Chat with Aurelia on WhatsApp" aria-hidden={!open} inert={!open}>
         <header>
           <span className="wa-avatar" aria-hidden="true">A</span>
           <div>
@@ -108,20 +101,17 @@ export function FloatingActions() {
         </form>
         <p className="wa-foot">Continues in WhatsApp</p>
       </div>
-
       <button
         type="button"
         ref={toggleRef}
-        className="wa-toggle"
+        className={`whatsapp-button${open ? ' is-open' : ''}`}
         aria-expanded={open}
-        aria-label={open ? 'Close WhatsApp chat' : 'Chat with us on WhatsApp'}
+        aria-label={open ? 'Close WhatsApp chat' : 'Chat with Aurelia on WhatsApp'}
         onClick={() => setOpen((v) => !v)}
         data-cursor="Chat"
       >
-        <WhatsAppIcon className="wa-icon" />
-        <CloseIcon className="wa-close" />
-        {!open && <span className="wa-ping" aria-hidden="true" />}
+        {open ? <CloseIcon /> : <WhatsAppIcon />}
       </button>
-    </div>
+    </>
   );
 }

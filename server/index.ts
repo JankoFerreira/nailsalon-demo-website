@@ -129,7 +129,7 @@ api.post('/auth/logout', (c) => {
 });
 api.get('/auth/me', (c) => {
   const email = currentAdmin(c);
-  return email ? c.json({ email }) : c.json({ error: 'Not signed in.' }, 401);
+  return c.json(email ? { email } : null);
 });
 
 // ---- admin ----------------------------------------------------------------------

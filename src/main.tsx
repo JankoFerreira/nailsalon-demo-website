@@ -1,10 +1,16 @@
 import { StrictMode, Suspense, lazy, useEffect, useState } from 'react';
 import { createRoot } from 'react-dom/client';
 import '@fontsource/italiana/400.css';
-import '@fontsource-variable/bodoni-moda/index.css';
-import '@fontsource-variable/bodoni-moda/wght-italic.css';
-import '@fontsource-variable/dm-sans/index.css';
-import './styles/app.css';
+import '@fontsource/bodoni-moda/400.css';
+import '@fontsource/bodoni-moda/500.css';
+import '@fontsource/bodoni-moda/600.css';
+import '@fontsource/bodoni-moda/400-italic.css';
+import '@fontsource/dm-sans/300.css';
+import '@fontsource/dm-sans/400.css';
+import '@fontsource/dm-sans/500.css';
+import '@fontsource/dm-sans/600.css';
+import './App.css';
+import './booking/booking.css';
 import App from './App';
 
 const AdminApp = lazy(() => import('./admin/AdminApp'));

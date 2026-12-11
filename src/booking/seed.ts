@@ -49,7 +49,7 @@ const svc = (id: string, categoryId: string, name: string, durationMin: number, 
 });
 
 export const seedServices: Service[] = [
-  svc('gel-overlay', 'nails', 'Gel overlay', 60, 450),
+  svc('gel-overlay', 'nails', 'Gel overlay', 75, 610),
   svc('builder-gel', 'nails', 'Builder gel (BIAB)', 75, 560, { note: 'Most booked' }),
   svc('acrylic-set', 'nails', 'Acrylic full set', 90, 620),
   svc('gel-toes', 'nails', 'Gel toes', 45, 380),

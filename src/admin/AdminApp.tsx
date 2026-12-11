@@ -188,7 +188,7 @@ export default function AdminApp() {
     document.documentElement.classList.add('adm-root');
     load();
     return () => {
-      document.title = 'Aurelia Beauty House · Lashes, Brows & Nails in Cape Town and Ballito';
+      document.title = 'Aurelia Beauty House';
       document.documentElement.classList.remove('adm-root');
     };
   }, [load]);
