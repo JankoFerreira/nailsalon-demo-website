@@ -1,23 +1,58 @@
 <!doctype html>
-<html lang="en">
+<html lang="en-ZA">
   <head>
     <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <title>Aurelia Beauty House · Lashes, Brows &amp; Nails in Cape Town and Ballito</title>
     <meta
       name="description"
-      content="Aurelia Beauty House, a fictional South African beauty studio for lashes, brows, nails, and refined beauty rituals."
+      content="Aurelia Beauty House is a calm, appointment-led beauty studio for lash extensions, brow lamination, gel and builder-gel nails in Cape Town and Ballito. Book online on Fresha."
     />
-    <title>Aurelia Beauty House</title>
+    <!-- Demo site for a fictional salon: keep it out of search engines. Remove for a real client launch. -->
+    <meta name="robots" content="noindex, nofollow" />
+    <meta name="theme-color" content="#2e1728" />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
-    <link rel="preconnect" href="https://fonts.googleapis.com" />
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <link
-      href="https://fonts.googleapis.com/css2?family=Bodoni+Moda:opsz,ital,wght@6..96,400;6..96,500;6..96,600;1,400&family=DM+Sans:opsz,wght@9..40,300;9..40,400;9..40,500;9..40,600&family=Italiana&display=swap"
-      rel="stylesheet"
-    />
+    <link rel="apple-touch-icon" href="/favicon.svg" />
+    <link rel="preload" as="image" href="/assets/hero.webp" media="(min-width: 701px)" fetchpriority="high" />
+    <link rel="preload" as="image" href="/assets/hero-sm.webp" media="(max-width: 700px)" fetchpriority="high" />
+
+    <meta property="og:type" content="website" />
+    <meta property="og:title" content="Aurelia Beauty House" />
+    <meta property="og:description" content="Lashes, brows &amp; nails, held with intention. Cape Town · Ballito." />
+    <meta property="og:image" content="https://jankoferreira.github.io/nailsalon-demo-website/og-image.jpg" />
+    <meta property="og:url" content="https://jankoferreira.github.io/nailsalon-demo-website/" />
+    <meta property="og:locale" content="en_ZA" />
+    <meta name="twitter:card" content="summary_large_image" />
+
+    <script type="application/ld+json">
+      {
+        "@context": "https://schema.org",
+        "@type": "BeautySalon",
+        "name": "Aurelia Beauty House",
+        "description": "Lash extensions, brows and nails in Cape Town and Ballito.",
+        "email": "rituals@aureliabeauty.co.za",
+        "priceRange": "R90 – R980",
+        "aggregateRating": { "@type": "AggregateRating", "ratingValue": "4.9", "reviewCount": "1000" },
+        "department": [
+          {
+            "@type": "BeautySalon",
+            "name": "Aurelia Beauty House – Kloof Street",
+            "telephone": "+27213000418",
+            "address": { "@type": "PostalAddress", "streetAddress": "18 Palm Lane, Kloof Street, Gardens", "addressLocality": "Cape Town", "postalCode": "8001", "addressCountry": "ZA" }
+          },
+          {
+            "@type": "BeautySalon",
+            "name": "Aurelia Beauty House – Ballito",
+            "telephone": "+27329461278",
+            "address": { "@type": "PostalAddress", "streetAddress": "7 Coral House, Compensation Beach Road", "addressLocality": "Ballito", "postalCode": "4420", "addressCountry": "ZA" }
+          }
+        ]
+      }
+    </script>
   </head>
   <body>
     <div id="root"></div>
+    <noscript>Aurelia Beauty House – lashes, brows &amp; nails in Cape Town and Ballito. Call +27 21 300 0418 to book.</noscript>
     <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>
