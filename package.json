@@ -5,21 +5,31 @@
   "type": "module",
   "scripts": {
     "dev": "vite --host 0.0.0.0",
+    "dev:server": "DATABASE_PATH=./data/dev.db ADMIN_EMAIL=admin@aurelia.local ADMIN_PASSWORD=change-me-please COOKIE_SECURE=false tsx watch server/index.ts",
+    "dev:live": "VITE_API_URL=/api vite --host 0.0.0.0",
     "build": "tsc && vite build",
+    "build:live": "tsc && VITE_BASE=/ VITE_API_URL=/api vite build",
+    "build:server": "tsc -p tsconfig.server.json && esbuild server/index.ts --bundle --platform=node --target=node22 --format=esm --outfile=dist-server/index.mjs --packages=bundle",
+    "start": "node --disable-warning=ExperimentalWarning dist-server/index.mjs",
     "preview": "vite preview --host 0.0.0.0"
   },
   "dependencies": {
     "@fontsource-variable/bodoni-moda": "^5.3.1",
     "@fontsource-variable/dm-sans": "^5.3.1",
     "@fontsource/italiana": "^5.3.1",
+    "@hono/node-server": "^2.1.11",
     "@vitejs/plugin-react": "^5.1.1",
+    "hono": "^5.0.1",
     "react": "^19.2.3",
     "react-dom": "^19.2.3",
     "typescript": "^5.9.3",
     "vite": "^7.2.7"
   },
   "devDependencies": {
+    "@types/node": "^26.6.12",
     "@types/react": "^19.3.0",
-    "@types/react-dom": "^19.3.0"
+    "@types/react-dom": "^19.3.0",
+    "esbuild": "^0.28.2",
+    "tsx": "^4.23.15"
   }
 }

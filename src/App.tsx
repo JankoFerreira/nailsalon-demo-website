@@ -1,5 +1,6 @@
 import { useState } from 'react';
-import { serviceCategories, studios } from './data/site';
+import { serviceCategories } from './data/site';
+import { seedStudios as studios } from './booking/seed';
 import { useReveal } from './hooks/useReveal';
 import { useMediaQuery } from './hooks/useMediaQuery';
 import { Cursor } from './components/Cursor';

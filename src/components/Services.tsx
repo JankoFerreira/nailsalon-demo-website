@@ -1,11 +1,15 @@
 import { useRef, useState, type KeyboardEvent } from 'react';
 import { serviceCategories } from '../data/site';
+import { useSalonData } from '../booking/useSalonData';
+import { fmtDuration, fmtPrice } from '../booking/time';
 import { ArrowIcon } from './Icons';
 
 export function Services({ onBook }: { onBook: (categoryId: string) => void }) {
   const [active, setActive] = useState(0);
   const tabsRef = useRef<Array<HTMLButtonElement | null>>([]);
   const category = serviceCategories[active];
+  const { services } = useSalonData();
+  const treatments = services.filter((s) => s.active && s.categoryId === category.id);
 
   const onKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
     if (event.key !== 'ArrowRight' && event.key !== 'ArrowLeft') return;
@@ -69,17 +73,17 @@ export function Services({ onBook }: { onBook: (categoryId: string) => void }) {
 
         <div className="price-list">
           <ul>
-            {category.treatments.map((treatment) => (
-              <li key={treatment.name}>
+            {treatments.map((treatment) => (
+              <li key={treatment.id}>
                 <div>
                   <strong>
                     {treatment.name}
                     {treatment.note && <em>{treatment.note}</em>}
                   </strong>
-                  <small>{treatment.duration}</small>
+                  <small>{treatment.bookable ? fmtDuration(treatment.durationMin) : `+${treatment.durationMin} min`}</small>
                 </div>
                 <span className="price-dots" aria-hidden="true" />
-                <span className="price">{treatment.price}</span>
+                <span className="price">{fmtPrice(treatment.price, treatment.priceFrom)}</span>
               </li>
             ))}
           </ul>

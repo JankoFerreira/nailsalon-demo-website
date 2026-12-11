@@ -1,7 +1,9 @@
-import { business, credit, navLinks, studios } from '../data/site';
+import { business, credit, navLinks } from '../data/site';
+import { useSalonData } from '../booking/useSalonData';
 import { telLink } from '../lib/whatsapp';
 
 export function Footer() {
+  const { studios } = useSalonData();
   return (
     <footer className="footer" id="contact">
       <div className="footer-brand">
@@ -39,6 +41,7 @@ export function Footer() {
       <div className="footer-bottom">
         <span>© {new Date().getFullYear()} {business.name}</span>
         <span>Quiet luxury · Exacting care · South African owned</span>
+        <a href="#/admin">Staff login</a>
         <a href={credit.url} target="_blank" rel="noreferrer">
           Website by <strong>{credit.label}</strong>
         </a>

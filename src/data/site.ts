@@ -22,40 +22,6 @@ export const business = {
   visits: '1k+',
 };
 
-/** Replace each `freshaUrl` with the studio's real Fresha booking link. */
-export const studios = [
-  {
-    id: 'kloof',
-    region: 'Cape Town',
-    name: 'Kloof Street',
-    address: '18 Palm Lane, Kloof Street, Gardens, Cape Town 8001',
-    phone: '+27 21 300 0418',
-    hours: [
-      { days: 'Mon – Fri', time: '09:00 – 18:00' },
-      { days: 'Sat – Sun', time: '09:00 – 16:00' },
-    ],
-    parking: 'Secure street parking and a paid lot on Kloof Street.',
-    freshaUrl: 'https://www.fresha.com/',
-  },
-  {
-    id: 'ballito',
-    region: 'KwaZulu-Natal',
-    name: 'Ballito',
-    address: '7 Coral House, Compensation Beach Road, Ballito 4420',
-    phone: '+27 32 946 1278',
-    hours: [
-      { days: 'Mon – Fri', time: '09:30 – 18:30' },
-      { days: 'Sat – Sun', time: '09:00 – 17:00' },
-    ],
-    parking: 'Free on-site parking in front of Coral House.',
-    freshaUrl: 'https://www.fresha.com/',
-  },
-] as const;
-
-export type Studio = (typeof studios)[number];
-
-export type Treatment = { name: string; duration: string; price: string; note?: string };
-
 export type ServiceCategory = {
   id: string;
   label: string;
@@ -63,7 +29,6 @@ export type ServiceCategory = {
   intro: string;
   image: string;
   includes: string[];
-  treatments: Treatment[];
 };
 
 export const serviceCategories: ServiceCategory[] = [
@@ -75,14 +40,6 @@ export const serviceCategories: ServiceCategory[] = [
       'Careful dry prep, balanced structure and tonal colour advice. Every manicure finishes with cuticle oil and a hand massage.',
     image: asset('nails.webp'),
     includes: ['Dry prep', 'Colour consult', 'Cuticle oil'],
-    treatments: [
-      { name: 'Gel overlay', duration: '60 min', price: 'R450' },
-      { name: 'Builder gel (BIAB)', duration: '75 min', price: 'R560', note: 'Most booked' },
-      { name: 'Acrylic full set', duration: '90 min', price: 'R620' },
-      { name: 'Gel toes', duration: '45 min', price: 'R380' },
-      { name: 'Signature pedicure', duration: '60 min', price: 'R520' },
-      { name: 'Nail art', duration: '+15 min', price: 'from R60' },
-    ],
   },
   {
     id: 'lashes',
@@ -92,13 +49,6 @@ export const serviceCategories: ServiceCategory[] = [
       'Weightless classics, soft hybrids or airy volume, designed around your eye shape and how you actually live.',
     image: asset('lashes.webp'),
     includes: ['Curl mapping', 'Lash bath', 'Aftercare kit'],
-    treatments: [
-      { name: 'Classic full set', duration: '90 min', price: 'R780' },
-      { name: 'Hybrid full set', duration: '105 min', price: 'R880', note: 'Most booked' },
-      { name: 'Volume full set', duration: '120 min', price: 'R980' },
-      { name: 'Lash lift & tint', duration: '60 min', price: 'R520' },
-      { name: 'Infill (2–3 weeks)', duration: '60 min', price: 'from R420' },
-    ],
   },
   {
     id: 'brows',
@@ -108,12 +58,6 @@ export const serviceCategories: ServiceCategory[] = [
       'Measured shaping, soft tint and a clean finish that respects the brows you were born with.',
     image: asset('brows.webp'),
     includes: ['Brow mapping', 'Wax or tweeze', 'Tint blend'],
-    treatments: [
-      { name: 'Brow shape & tint', duration: '45 min', price: 'R340' },
-      { name: 'Brow lamination', duration: '60 min', price: 'R560', note: 'Most booked' },
-      { name: 'Henna brows', duration: '60 min', price: 'R480' },
-      { name: 'Lamination + lash lift', duration: '100 min', price: 'R980' },
-    ],
   },
   {
     id: 'extras',
@@ -123,12 +67,6 @@ export const serviceCategories: ServiceCategory[] = [
       'Small refinements before an event, or a little extra care added to any appointment.',
     image: asset('client.webp'),
     includes: ['Express consult', 'Targeted finish', 'Take-home notes'],
-    treatments: [
-      { name: 'Lash bath & brush', duration: '15 min', price: 'R90' },
-      { name: 'Express brow tidy', duration: '20 min', price: 'R180' },
-      { name: 'Paraffin hand ritual', duration: '20 min', price: 'R250' },
-      { name: 'Event glow package', duration: '30 min', price: 'R290' },
-    ],
   },
 ];
 
@@ -169,11 +107,11 @@ export const promises = [
 export const faqs = [
   {
     q: 'Do I need to pay a deposit?',
-    a: 'A 50% deposit secures appointments longer than 60 minutes. It is taken when you book on Fresha and comes off your final bill.',
+    a: 'Booking online is free. For full lash sets and appointments over 90 minutes we may send a secure deposit link on WhatsApp, which comes off your final bill.',
   },
   {
     q: 'What is your cancellation policy?',
-    a: 'Please give us at least 24 hours notice to move or cancel. Late cancellations and no-shows forfeit the deposit.',
+    a: 'Please give us at least 24 hours notice to move or cancel, by WhatsApp or phone, quoting your booking reference. Late cancellations and no-shows may be charged.',
   },
   {
     q: 'How long do lash extensions and gel nails last?',
@@ -199,6 +137,7 @@ export const navLinks = [
   { href: '#gallery', label: 'Gallery' },
   { href: '#locations', label: 'Studios' },
   { href: '#faq', label: 'FAQ' },
+  { href: '#book', label: 'Book' },
 ];
 
 export const credit = {

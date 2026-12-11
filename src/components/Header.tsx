@@ -1,9 +1,11 @@
 import { useEffect, useState } from 'react';
-import { business, navLinks, studios } from '../data/site';
+import { business, navLinks } from '../data/site';
+import { useSalonData } from '../booking/useSalonData';
 import { telLink } from '../lib/whatsapp';
 import { useScrolledPast } from '../hooks/useScrollY';
 
 export function Header() {
+  const { studios } = useSalonData();
   const scrolled = useScrolledPast(0.6);
   const [open, setOpen] = useState(false);
 
