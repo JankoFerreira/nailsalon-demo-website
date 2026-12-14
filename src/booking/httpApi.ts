@@ -27,7 +27,7 @@ export function createHttpApi(baseUrl: string): SalonApi {
   return {
     mode: 'live',
     getPublic: () => call('/public'),
-    getSlots: (q) => call(`/public/slots${qs(q)}`),
+    getSlots: (q) => call(`/public/slots${qs({ ...q, serviceIds: q.serviceIds.join(',') })}`),
     createBooking: (input) => call('/public/bookings', send('POST', input)),
     login: (email, password) => call('/auth/login', send('POST', { email, password })),
     logout: () => call('/auth/logout', send('POST')),

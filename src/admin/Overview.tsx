@@ -1,3 +1,4 @@
+import { bookingServiceNames } from '../booking/slots';
 import { useState } from 'react';
 import { addDays, dayShort, fmtDate, fmtPrice, fmtTime, nowSast, todaySast } from '../booking/time';
 import type { Booking } from '../booking/types';
@@ -18,7 +19,6 @@ export function Overview() {
 
   if (!list) return <div className="adm-loading">Loading…</div>;
 
-  const svc = (id: string) => data.services.find((s) => s.id === id)?.name ?? '—';
   const who = (id: string) => data.staff.find((s) => s.id === id);
   const todays = list.filter((b) => b.date === today && b.status !== 'cancelled');
   const nowMin = nowSast().minutes;
@@ -78,7 +78,7 @@ export function Overview() {
                     <span className="adm-dot" style={{ background: who(b.staffId)?.color }} />
                     <span className="adm-list-main">
                       <strong>{b.client.name}</strong>
-                      <small>{svc(b.serviceId)} · {who(b.staffId)?.name.split(' ')[0]}</small>
+                      <small>{bookingServiceNames(data, b)} · {who(b.staffId)?.name.split(' ')[0]}</small>
                     </span>
                     <b>{fmtPrice(b.price)}</b>
                   </button>
@@ -115,7 +115,7 @@ export function Overview() {
                   <time>{fmtDate(b.date).replace(/ \d{4}$/, '')}</time>
                   <span className="adm-list-main">
                     <strong>{b.client.name}</strong>
-                    <small>{svc(b.serviceId)} · {fmtTime(b.start)}</small>
+                    <small>{bookingServiceNames(data, b)} · {fmtTime(b.start)}</small>
                   </span>
                   <StatusPill status={b.status} />
                 </button>

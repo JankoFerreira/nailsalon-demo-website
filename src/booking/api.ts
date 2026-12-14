@@ -6,7 +6,7 @@ export interface SalonApi {
   mode: 'demo' | 'live';
   // public
   getPublic(): Promise<PublicData>;
-  getSlots(q: { studioId: string; serviceId: string; date: string; staffId: string | 'any' }): Promise<Slot[]>;
+  getSlots(q: { studioId: string; serviceIds: string[]; date: string; staffId: string | 'any' }): Promise<Slot[]>;
   createBooking(input: NewBookingInput): Promise<Booking>;
   // admin
   login(email: string, password: string): Promise<{ email: string }>;

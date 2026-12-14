@@ -2,7 +2,7 @@ import type { SalonApi } from './api';
 import { ApiError } from './api';
 import type { Block, Booking, PublicData } from './types';
 import { demoBookings, seedData } from './seed';
-import { availableSlots, makeId, makeRef, resolveBooking } from './slots';
+import { availableSlots, bookingServiceIds, combineServices, makeId, makeRef, resolveBooking } from './slots';
 import { addDays, isValidDate, todaySast } from './time';
 
 /**
@@ -88,21 +88,23 @@ export const localApi: SalonApi = {
   async createBooking(input) {
     const s = load();
     validateClient(input.client.name, input.client.phone);
-    const result = resolveBooking(s.data, s.bookings, s.blocks, input);
+    const combo = combineServices(s.data, input.serviceIds);
+    if (!combo) throw new ApiError('Please choose at least one treatment.');
+    const result = resolveBooking(s.data, s.bookings, s.blocks, { ...input, serviceIds: combo.ids });
     if ('error' in result) throw new ApiError(result.error, 409);
-    const service = s.data.services.find((x) => x.id === input.serviceId)!;
     const booking: Booking = {
       id: makeId(),
       ref: makeRef(),
       studioId: input.studioId,
       staffId: result.staffId,
-      serviceId: input.serviceId,
+      serviceId: combo.ids[0],
+      serviceIds: combo.ids,
       date: input.date,
       start: input.start,
-      end: input.start + service.durationMin,
+      end: input.start + combo.durationMin,
       client: { name: input.client.name.trim(), phone: input.client.phone.trim(), email: input.client.email?.trim() || undefined },
       notes: input.notes?.trim() || undefined,
-      price: service.price,
+      price: combo.price,
       status: 'confirmed',
       source: 'online',
       createdAt: new Date().toISOString(),
@@ -154,21 +156,23 @@ export const localApi: SalonApi = {
     requireAdmin();
     const s = load();
     validateClient(input.client.name, input.client.phone);
-    const result = resolveBooking(s.data, s.bookings, s.blocks, input, { ignoreRules: input.ignoreRules ?? true });
+    const combo = combineServices(s.data, input.serviceIds);
+    if (!combo) throw new ApiError('Choose at least one treatment.');
+    const result = resolveBooking(s.data, s.bookings, s.blocks, { ...input, serviceIds: combo.ids }, { ignoreRules: input.ignoreRules ?? true });
     if ('error' in result) throw new ApiError(result.error, 409);
-    const service = s.data.services.find((x) => x.id === input.serviceId)!;
     const booking: Booking = {
       id: makeId(),
       ref: makeRef(),
       studioId: input.studioId,
       staffId: result.staffId,
-      serviceId: input.serviceId,
+      serviceId: combo.ids[0],
+      serviceIds: combo.ids,
       date: input.date,
       start: input.start,
-      end: input.start + service.durationMin,
+      end: input.start + combo.durationMin,
       client: { ...input.client, email: input.client.email || undefined },
       notes: input.notes || undefined,
-      price: input.price ?? service.price,
+      price: input.price ?? combo.price,
       status: input.status ?? 'confirmed',
       source: 'admin',
       createdAt: new Date().toISOString(),
@@ -184,19 +188,20 @@ export const localApi: SalonApi = {
     const booking = s.bookings.find((b) => b.id === id);
     if (!booking) throw new ApiError('Booking not found.', 404);
     const moving =
-      patch.date !== undefined || patch.start !== undefined || patch.staffId !== undefined || patch.serviceId !== undefined;
+      patch.date !== undefined || patch.start !== undefined || patch.staffId !== undefined || patch.serviceIds !== undefined;
     if (moving) {
       const req = {
         studioId: patch.studioId ?? booking.studioId,
-        serviceId: patch.serviceId ?? booking.serviceId,
+        serviceIds: patch.serviceIds ?? bookingServiceIds(booking),
         staffId: patch.staffId ?? booking.staffId,
         date: patch.date ?? booking.date,
         start: patch.start ?? booking.start,
       };
       const result = resolveBooking(s.data, s.bookings, s.blocks, req, { ignoreRules: true, ignoreBookingId: id });
       if ('error' in result) throw new ApiError(result.error, 409);
-      const service = s.data.services.find((x) => x.id === req.serviceId)!;
-      Object.assign(booking, req, { staffId: result.staffId, end: req.start + service.durationMin });
+      const combo = combineServices(s.data, req.serviceIds);
+      if (!combo) throw new ApiError('Choose at least one treatment.');
+      Object.assign(booking, req, { serviceId: combo.ids[0], serviceIds: combo.ids, staffId: result.staffId, end: req.start + combo.durationMin });
     }
     if (patch.client) booking.client = { ...booking.client, ...patch.client };
     if (patch.notes !== undefined) booking.notes = patch.notes || undefined;
@@ -238,7 +243,7 @@ export const localApi: SalonApi = {
   async deleteService(id) {
     requireAdmin();
     const s = load();
-    if (s.bookings.some((b) => b.serviceId === id)) {
+    if (s.bookings.some((b) => bookingServiceIds(b).includes(id))) {
       const svc = s.data.services.find((x) => x.id === id);
       if (svc) svc.active = false; // keep history intact
     } else {

@@ -45,7 +45,8 @@ export type Booking = {
   ref: string; // short code shown to the client, e.g. AUR-4F7K
   studioId: string;
   staffId: string;
-  serviceId: string;
+  serviceId: string; // first treatment (kept for older bookings)
+  serviceIds?: string[]; // all treatments in this appointment, done back to back
   date: string; // YYYY-MM-DD (South African time)
   start: number; // minutes from midnight
   end: number;
@@ -85,7 +86,7 @@ export type Slot = { start: number; staffIds: string[] };
 
 export type NewBookingInput = {
   studioId: string;
-  serviceId: string;
+  serviceIds: string[];
   staffId: string | 'any';
   date: string;
   start: number;

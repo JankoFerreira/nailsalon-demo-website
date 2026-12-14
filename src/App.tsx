@@ -154,6 +154,15 @@ function App() {
   const [studioId, setStudioId] = useState('kloof');
   const [categoryId, setCategoryId] = useState('nails');
 
+  // The hero is sticky, so a plain "#top" link thinks it's already in view and does nothing.
+  const scrollToTop = (event: React.MouseEvent) => {
+    event.preventDefault();
+    setMenuOpen(false);
+    const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    window.scrollTo({ top: 0, behavior: reduce ? 'auto' : 'smooth' });
+    if (window.location.hash) history.replaceState(null, '', window.location.pathname + window.location.search);
+  };
+
   const goToBooking = (opts: { studio?: string; category?: string }) => {
     if (opts.studio) setStudioId(opts.studio);
     if (opts.category) setCategoryId(opts.category);
@@ -284,7 +293,7 @@ function App() {
         </>
       )}
       <header className={`site-header ${isScrolled ? 'site-header--scrolled' : ''}`}>
-        <a className="monogram" href="#top" aria-label="Aurelia Beauty House home">
+        <a className="monogram" href="#top" aria-label="Aurelia Beauty House home" onClick={scrollToTop}>
           A
         </a>
         <nav aria-label="Main navigation">
@@ -526,7 +535,7 @@ function App() {
       <footer className="footer" id="contact">
         <div className="footer-orbit" aria-hidden="true"><span>A</span></div>
         <div className="footer-brand">
-          <a href="#top">Aurelia</a>
+          <a href="#top" onClick={scrollToTop}>Aurelia</a>
           <p>Beauty, held with intention.</p>
           <span>Independent beauty house founded in Cape Town by {business.founder}.</span>
         </div>
@@ -563,7 +572,7 @@ function App() {
       </footer>
 
       <div className="floating-actions" aria-label="Quick actions">
-        <a className="back-to-top" href="#top" aria-label="Back to top" data-cursor="Top">&uarr;</a>
+        <a className="back-to-top" href="#top" aria-label="Back to top" data-cursor="Top" onClick={scrollToTop}>&uarr;</a>
         <a className="fresha-button" href="#book" aria-label="Book an appointment" data-cursor="Book">
           <span>
             <svg viewBox="0 0 24 24" aria-hidden="true">

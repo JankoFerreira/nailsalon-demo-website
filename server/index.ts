@@ -5,7 +5,7 @@ import { secureHeaders } from 'hono/secure-headers';
 import { readFileSync, existsSync } from 'node:fs';
 import { join } from 'node:path';
 import type { Block, Booking, BookingStatus, Service, Settings, Staff, Studio } from '../src/booking/types';
-import { availableSlots, makeId, makeRef, resolveBooking } from '../src/booking/slots';
+import { availableSlots, bookingServiceIds, combineServices, makeId, makeRef, resolveBooking } from '../src/booking/slots';
 import { addDays, isValidDate, todaySast } from '../src/booking/time';
 import { blocks, bookings, config, transaction } from './db';
 import { csrf, currentAdmin, ensureAdmin, login, logout, rateLimit, requireAdmin } from './auth';
@@ -51,6 +51,13 @@ const readBody = async (c: Context): Promise<Record<string, any>> => {
   const b = await c.req.json().catch(() => ({}));
   return b && typeof b === 'object' ? (b as Record<string, any>) : {};
 };
+/** A list of treatment ids: an array, a comma-separated string, or a single serviceId. */
+const serviceIdList = (v: unknown, single?: unknown): string[] => {
+  const raw = Array.isArray(v) ? v : typeof v === 'string' ? v.split(',') : typeof single === 'string' ? [single] : [];
+  const ids = raw.filter((x): x is string => typeof x === 'string' && x.trim() !== '').map((x) => x.trim().slice(0, 60));
+  if (!ids.length || ids.length > 8) throw new HttpError('Please choose between 1 and 8 treatments.');
+  return [...new Set(ids)];
+};
 const STATUSES: BookingStatus[] = ['confirmed', 'completed', 'cancelled', 'no_show'];
 
 api.onError((err, c) => {
@@ -74,7 +81,7 @@ api.get('/public/slots', (c) => {
   return c.json(
     availableSlots(config.all(), bookings.forDay(studioId, day), blocks.forDay(studioId, day), {
       studioId,
-      serviceId: str(q.serviceId, 'Service'),
+      serviceIds: serviceIdList(q.serviceIds, q.serviceId),
       date: day,
       staffId: q.staffId || 'any',
     }),
@@ -85,7 +92,7 @@ api.post('/public/bookings', rateLimit('book', 20, 60 * 60_000), async (c) => {
   const body = await readBody(c);
   const req = {
     studioId: str(body.studioId, 'Studio'),
-    serviceId: str(body.serviceId, 'Service'),
+    serviceIds: serviceIdList(body.serviceIds, body.serviceId),
     staffId: typeof body.staffId === 'string' && body.staffId ? body.staffId : 'any',
     date: date(body.date),
     start: int(body.start, 'Time'),
@@ -93,18 +100,21 @@ api.post('/public/bookings', rateLimit('book', 20, 60 * 60_000), async (c) => {
   const who = client(body.client);
   const booking = transaction(() => {
     const data = config.all();
+    const combo = combineServices(data, req.serviceIds);
+    if (!combo) throw new HttpError('One of those treatments is no longer available.', 409);
     const result = resolveBooking(data, bookings.forDay(req.studioId, req.date), blocks.forDay(req.studioId, req.date), req);
     if ('error' in result) throw new HttpError(result.error, 409);
-    const service = data.services.find((s) => s.id === req.serviceId)!;
     const b: Booking = {
       id: makeId(),
       ref: makeRef(),
       ...req,
+      serviceId: combo.ids[0],
+      serviceIds: combo.ids,
       staffId: result.staffId,
-      end: req.start + service.durationMin,
+      end: req.start + combo.durationMin,
       client: who,
       notes: optStr(body.notes),
-      price: service.price,
+      price: combo.price,
       status: 'confirmed',
       source: 'online',
       createdAt: new Date().toISOString(),
@@ -147,7 +157,7 @@ admin.post('/bookings', async (c) => {
   const body = await readBody(c);
   const req = {
     studioId: str(body.studioId, 'Studio'),
-    serviceId: str(body.serviceId, 'Service'),
+    serviceIds: serviceIdList(body.serviceIds, body.serviceId),
     staffId: str(body.staffId, 'Team member'),
     date: date(body.date),
     start: int(body.start, 'Time'),
@@ -157,17 +167,19 @@ admin.post('/bookings', async (c) => {
     const data = config.all();
     const result = resolveBooking(data, bookings.forDay(req.studioId, req.date), blocks.forDay(req.studioId, req.date), req, { ignoreRules: body.ignoreRules ?? true });
     if ('error' in result) throw new HttpError(result.error, 409);
-    const service = data.services.find((s) => s.id === req.serviceId);
-    if (!service) throw new HttpError('Service not found.', 404);
+    const combo = combineServices(data, req.serviceIds);
+    if (!combo) throw new HttpError('Treatment not found.', 404);
     const b: Booking = {
       id: makeId(),
       ref: makeRef(),
       ...req,
+      serviceId: combo.ids[0],
+      serviceIds: combo.ids,
       staffId: result.staffId,
-      end: req.start + service.durationMin,
+      end: req.start + combo.durationMin,
       client: who,
       notes: optStr(body.notes),
-      price: body.price !== undefined ? int(body.price, 'Price', 0, 1_000_000) : service.price,
+      price: body.price !== undefined ? int(body.price, 'Price', 0, 1_000_000) : combo.price,
       status: STATUSES.includes(body.status) ? body.status : 'confirmed',
       source: 'admin',
       createdAt: new Date().toISOString(),
@@ -183,11 +195,11 @@ admin.patch('/bookings/:id', async (c) => {
   const updated = transaction(() => {
     const b = bookings.get(c.req.param('id'));
     if (!b) throw new HttpError('Booking not found.', 404);
-    const moving = ['date', 'start', 'staffId', 'serviceId'].some((k) => body[k] !== undefined);
+    const moving = ['date', 'start', 'staffId', 'serviceIds', 'serviceId'].some((k) => body[k] !== undefined);
     if (moving) {
       const req = {
         studioId: b.studioId,
-        serviceId: body.serviceId !== undefined ? str(body.serviceId, 'Service') : b.serviceId,
+        serviceIds: body.serviceIds !== undefined || body.serviceId !== undefined ? serviceIdList(body.serviceIds, body.serviceId) : bookingServiceIds(b),
         staffId: body.staffId !== undefined ? str(body.staffId, 'Team member') : b.staffId,
         date: body.date !== undefined ? date(body.date) : b.date,
         start: body.start !== undefined ? int(body.start, 'Time') : b.start,
@@ -195,9 +207,9 @@ admin.patch('/bookings/:id', async (c) => {
       const data = config.all();
       const result = resolveBooking(data, bookings.forDay(req.studioId, req.date), blocks.forDay(req.studioId, req.date), req, { ignoreRules: true, ignoreBookingId: b.id });
       if ('error' in result) throw new HttpError(result.error, 409);
-      const service = data.services.find((s) => s.id === req.serviceId);
-      if (!service) throw new HttpError('Service not found.', 404);
-      Object.assign(b, req, { staffId: result.staffId, end: req.start + service.durationMin });
+      const combo = combineServices(data, req.serviceIds);
+      if (!combo) throw new HttpError('Treatment not found.', 404);
+      Object.assign(b, req, { serviceId: combo.ids[0], serviceIds: combo.ids, staffId: result.staffId, end: req.start + combo.durationMin });
     }
     if (body.client) b.client = client({ ...b.client, ...body.client });
     if (body.notes !== undefined) b.notes = optStr(body.notes);

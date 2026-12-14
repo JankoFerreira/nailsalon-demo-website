@@ -66,7 +66,13 @@ export const bookings = {
     return r ? rowToBooking(r) : null;
   },
   usesService: (serviceId: string) =>
-    Boolean(db.prepare("SELECT 1 FROM bookings WHERE json_extract(data, '$.serviceId') = ? LIMIT 1").get(serviceId)),
+    Boolean(
+      db
+        .prepare(
+          "SELECT 1 FROM bookings WHERE json_extract(data, '$.serviceId') = ? OR EXISTS (SELECT 1 FROM json_each(data, '$.serviceIds') WHERE value = ?) LIMIT 1",
+        )
+        .get(serviceId, serviceId),
+    ),
   list: (q: { from?: string; to?: string; studioId?: string; status?: string; search?: string }) => {
     const where: string[] = [];
     const args: (string | number)[] = [];

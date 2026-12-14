@@ -1,3 +1,4 @@
+import { bookingServiceNames } from '../booking/slots';
 import { useState } from 'react';
 import { addDays, fmtDate, fmtPrice, fmtTime, todaySast } from '../booking/time';
 import type { Booking, BookingQuery, BookingStatus } from '../booking/types';
@@ -26,7 +27,6 @@ export function BookingsPage() {
   const list = useBookings(q);
   const rows = range === 'past' && list ? [...list].reverse() : list;
 
-  const svc = (id: string) => data.services.find((s) => s.id === id)?.name ?? '—';
   const who = (id: string) => data.staff.find((s) => s.id === id);
 
   const exportCsv = () => {
@@ -35,7 +35,7 @@ export function BookingsPage() {
     const lines = [
       ['Reference', 'Date', 'Start', 'End', 'Client', 'Phone', 'Email', 'Treatment', 'Team member', 'Price', 'Status', 'Source', 'Notes'].map(esc).join(','),
       ...rows.map((b) =>
-        [b.ref, b.date, fmtTime(b.start), fmtTime(b.end), b.client.name, b.client.phone, b.client.email ?? '', svc(b.serviceId), who(b.staffId)?.name ?? '', b.price, b.status, b.source, b.notes ?? '']
+        [b.ref, b.date, fmtTime(b.start), fmtTime(b.end), b.client.name, b.client.phone, b.client.email ?? '', bookingServiceNames(data, b), who(b.staffId)?.name ?? '', b.price, b.status, b.source, b.notes ?? '']
           .map(esc)
           .join(','),
       ),
@@ -102,7 +102,7 @@ export function BookingsPage() {
                       <strong>{b.client.name}</strong>
                       <small>{b.client.phone} · {b.ref}</small>
                     </td>
-                    <td data-label="Treatment">{svc(b.serviceId)}</td>
+                    <td data-label="Treatment">{bookingServiceNames(data, b)}</td>
                     <td data-label="With">
                       <span className="adm-dot" style={{ background: who(b.staffId)?.color }} /> {who(b.staffId)?.name.split(' ')[0]}
                     </td>

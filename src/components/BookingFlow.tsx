@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef, useState, type FormEvent } from 'react';
 import { serviceCategories } from '../data/site';
 import { api, ApiError } from '../booking';
 import { useSalonData } from '../booking/useSalonData';
-import { eligibleStaff, openingWindow } from '../booking/slots';
+import { combineServices, eligibleStaff, openingWindow } from '../booking/slots';
 import { addDays, dayShort, fmtDate, fmtDuration, fmtPrice, fmtTime, nowSast, todaySast } from '../booking/time';
 import type { Booking as BookingT, Slot } from '../booking/types';
 import { whatsappLink } from '../lib/whatsapp';
@@ -38,7 +38,7 @@ function icsFile(b: BookingT, title: string, location: string) {
 export function BookingFlow({ studioId, categoryId, onStudio, onCategory }: Props) {
   const data = useSalonData();
   const [step, setStep] = useState(0);
-  const [serviceId, setServiceId] = useState('');
+  const [serviceIds, setServiceIds] = useState<string[]>([]);
   const [staffId, setStaffId] = useState<string>('any');
   const [date, setDate] = useState('');
   const [slots, setSlots] = useState<Slot[] | null>(null);
@@ -53,19 +53,25 @@ export function BookingFlow({ studioId, categoryId, onStudio, onCategory }: Prop
 
   const studio = data.studios.find((s) => s.id === studioId) ?? data.studios[0];
   const services = data.services.filter((s) => s.active && s.bookable && s.categoryId === categoryId);
-  const service = data.services.find((s) => s.id === serviceId);
-  const staffOptions = service ? data.staff.filter((s) => s.active && s.studioId === studio.id && s.categories.includes(service.categoryId)) : [];
+  // All chosen treatments, done back to back in one appointment.
+  const service = useMemo(() => combineServices(data, serviceIds), [data, serviceIds]);
+  const serviceKey = serviceIds.join(',');
+  const staffOptions = service
+    ? data.staff.filter((s) => s.active && s.studioId === studio.id && service.categories.every((c) => s.categories.includes(c)))
+    : [];
   const staffMember = data.staff.find((s) => s.id === (confirmed?.staffId ?? staffId));
+  const countIn = (catId: string) => serviceIds.filter((id) => data.services.find((s) => s.id === id)?.categoryId === catId).length;
+  const toggleService = (id: string) =>
+    setServiceIds((ids) => (ids.includes(id) ? ids.filter((x) => x !== id) : [...ids, id]));
 
-  // Reset choices that no longer fit when the studio or category changes.
+  // Drop treatments that were removed or hidden in the dashboard.
   useEffect(() => {
-    if (!services.some((s) => s.id === serviceId)) setServiceId('');
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [categoryId, data.services]);
+    setServiceIds((ids) => ids.filter((id) => data.services.some((s) => s.id === id && s.active && s.bookable)));
+  }, [data.services]);
   useEffect(() => {
     if (staffId !== 'any' && !staffOptions.some((s) => s.id === staffId)) setStaffId('any');
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [studioId, serviceId]);
+  }, [studioId, serviceKey]);
 
   // When the visitor arrives from a "Book" button elsewhere, go back to step 1.
   useEffect(() => {
@@ -80,7 +86,7 @@ export function BookingFlow({ studioId, categoryId, onStudio, onCategory }: Prop
       const d = addDays(today, i);
       const window = openingWindow(studio, d);
       const tooLate = d === today && window && service ? nowMin + data.settings.leadTimeMin > window.end - service.durationMin : false;
-      const open = Boolean(window) && !tooLate && (!service || eligibleStaff(data, studio, service, d).some((s) => staffId === 'any' || s.id === staffId));
+      const open = Boolean(window) && !tooLate && (!service || eligibleStaff(data, studio, service.categories, d).some((s) => staffId === 'any' || s.id === staffId));
       return { date: d, open };
     });
   }, [data, studio, service, staffId]);
@@ -101,7 +107,7 @@ export function BookingFlow({ studioId, categoryId, onStudio, onCategory }: Prop
     setSlotsLoading(true);
     setStart(null);
     api
-      .getSlots({ studioId: studio.id, serviceId: service.id, date, staffId })
+      .getSlots({ studioId: studio.id, serviceIds: service.ids, date, staffId })
       .then((s) => {
         if (cancelled) return;
         if (!s.length && autoPicked.current) {
@@ -121,7 +127,7 @@ export function BookingFlow({ studioId, categoryId, onStudio, onCategory }: Prop
       cancelled = true;
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [step, service, date, staffId, studio.id]);
+  }, [step, serviceKey, date, staffId, studio.id]);
 
   const scrollToFlow = () => {
     const top = flowRef.current?.getBoundingClientRect().top ?? 0;
@@ -141,7 +147,7 @@ export function BookingFlow({ studioId, categoryId, onStudio, onCategory }: Prop
     try {
       const booking = await api.createBooking({
         studioId: studio.id,
-        serviceId: service.id,
+        serviceIds: service.ids,
         staffId,
         date,
         start,
@@ -155,8 +161,7 @@ export function BookingFlow({ studioId, categoryId, onStudio, onCategory }: Prop
       setError(message);
       if (err instanceof ApiError && err.status === 409) {
         setStep(1);
-        setSlots(null);
-        api.getSlots({ studioId: studio.id, serviceId: service.id, date, staffId }).then(setSlots).catch(() => undefined);
+        api.getSlots({ studioId: studio.id, serviceIds: service.ids, date, staffId }).then(setSlots).catch(() => undefined);
       }
     } finally {
       setSubmitting(false);
@@ -167,7 +172,7 @@ export function BookingFlow({ studioId, categoryId, onStudio, onCategory }: Prop
     setConfirmed(null);
     setStep(0);
     setStart(null);
-    setServiceId('');
+    setServiceIds([]);
     setClient((c) => ({ ...c, notes: '' }));
   };
 
@@ -183,7 +188,7 @@ export function BookingFlow({ studioId, categoryId, onStudio, onCategory }: Prop
   const summary = service && (
     <div className="bk-summary">
       <div>
-        <strong>{service.name}</strong>
+        <strong>{service.services.map((x) => x.name).join(' + ')}</strong>
         <span>
           {studio.name} · {fmtDuration(service.durationMin)}
           {staffMember && staffId !== 'any' ? ` · with ${staffMember.name.split(' ')[0]}` : ''}
@@ -204,7 +209,7 @@ export function BookingFlow({ studioId, categoryId, onStudio, onCategory }: Prop
               <h3>See you soon, {confirmed.client.name.split(' ')[0]}.</h3>
               <dl>
                 <div><dt>Reference</dt><dd className="bk-ref">{confirmed.ref}</dd></div>
-                <div><dt>Treatment</dt><dd>{service.name}</dd></div>
+                <div><dt>{service.services.length > 1 ? 'Treatments' : 'Treatment'}</dt><dd>{service.services.map((x) => x.name).join(' + ')}</dd></div>
                 <div><dt>When</dt><dd>{fmtDate(confirmed.date)} · {fmtTime(confirmed.start)}–{fmtTime(confirmed.end)}</dd></div>
                 <div><dt>Where</dt><dd>{studio.name}, {studio.address}</dd></div>
                 {staffMember && <div><dt>With</dt><dd>{staffMember.name}</dd></div>}
@@ -212,12 +217,12 @@ export function BookingFlow({ studioId, categoryId, onStudio, onCategory }: Prop
               </dl>
               <p className="bk-policy">{data.settings.policy}</p>
               <div className="bk-actions">
-                <a className="button button--gold" href={icsFile(confirmed, `${service.name} at Aurelia`, studio.address)} download={`aurelia-${confirmed.ref}.ics`}>
+                <a className="button button--gold" href={icsFile(confirmed, `${service.services.map((x) => x.name).join(' + ')} at Aurelia`, studio.address)} download={`aurelia-${confirmed.ref}.ics`}>
                   Add to calendar
                 </a>
                 <a
                   className="button button--ghost"
-                  href={whatsappLink(`Hi Aurelia! I just booked ${service.name} on ${fmtDate(confirmed.date)} at ${fmtTime(confirmed.start)} (ref ${confirmed.ref}).`)}
+                  href={whatsappLink(`Hi Aurelia! I just booked ${service.services.map((x) => x.name).join(' + ')} on ${fmtDate(confirmed.date)} at ${fmtTime(confirmed.start)} (ref ${confirmed.ref}).`)}
                   target="_blank"
                   rel="noreferrer"
                 >
@@ -255,32 +260,58 @@ export function BookingFlow({ studioId, categoryId, onStudio, onCategory }: Prop
                   </fieldset>
 
                   <fieldset>
-                    <legend>Treatment</legend>
+                    <legend>Treatments <span>· choose one or more</span></legend>
                     <div className="choice-chips">
-                      {serviceCategories.map((c) => (
-                        <label key={c.id} className={`chip${c.id === categoryId ? ' is-selected' : ''}`}>
-                          <input type="radio" name="category" value={c.id} checked={c.id === categoryId} onChange={() => onCategory(c.id)} />
-                          {c.label}
-                        </label>
-                      ))}
+                      {serviceCategories.map((c) => {
+                        const count = countIn(c.id);
+                        return (
+                          <label key={c.id} className={`chip${c.id === categoryId ? ' is-selected' : ''}`}>
+                            <input type="radio" name="category" value={c.id} checked={c.id === categoryId} onChange={() => onCategory(c.id)} />
+                            {c.label}
+                            {count > 0 && <em className="chip-count">{count}</em>}
+                          </label>
+                        );
+                      })}
                     </div>
-                    <div className="bk-services" role="radiogroup" aria-label="Choose a treatment">
-                      {services.map((s) => (
-                        <label key={s.id} className={`bk-service${s.id === serviceId ? ' is-selected' : ''}`}>
-                          <input type="radio" name="service" value={s.id} checked={s.id === serviceId} onChange={() => setServiceId(s.id)} />
+                    <div className="bk-services" aria-label="Choose treatments">
+                      {services.map((s) => {
+                        const on = serviceIds.includes(s.id);
+                        return (
+                          <label key={s.id} className={`bk-service${on ? ' is-selected' : ''}`}>
+                            <input type="checkbox" value={s.id} checked={on} onChange={() => toggleService(s.id)} />
+                            <i className="bk-tick" aria-hidden="true" />
+                            <span>
+                              <strong>{s.name}</strong>
+                              <small>{fmtDuration(s.durationMin)}</small>
+                            </span>
+                            <b>{fmtPrice(s.price, s.priceFrom)}</b>
+                          </label>
+                        );
+                      })}
+                    </div>
+                    <div className={`bk-basket${service ? ' is-filled' : ''}`} aria-live="polite">
+                      {service ? (
+                        <>
                           <span>
-                            <strong>{s.name}</strong>
-                            <small>{fmtDuration(s.durationMin)}</small>
+                            <strong>
+                              {service.services.length} {service.services.length === 1 ? 'treatment' : 'treatments'} · {fmtDuration(service.durationMin)}
+                            </strong>
+                            <small>{service.services.map((x) => x.name).join(' + ')}</small>
                           </span>
-                          <b>{fmtPrice(s.price, s.priceFrom)}</b>
-                        </label>
-                      ))}
+                          <b>{fmtPrice(service.price, service.priceFrom)}</b>
+                        </>
+                      ) : (
+                        <small>No treatments selected yet. You can combine treatments, e.g. a gel overlay and gel toes.</small>
+                      )}
                     </div>
                   </fieldset>
 
-                  {service && staffOptions.length > 0 && (
+                  {service && (
                     <fieldset>
                       <legend>With</legend>
+                      {staffOptions.length === 0 && (
+                        <p className="bk-note">Nobody at {studio.name} does all of these treatments together. Please book them separately, or remove one.</p>
+                      )}
                       <div className="choice-chips">
                         <label className={`chip${staffId === 'any' ? ' is-selected' : ''}`}>
                           <input type="radio" name="staff" checked={staffId === 'any'} onChange={() => setStaffId('any')} />
@@ -297,7 +328,7 @@ export function BookingFlow({ studioId, categoryId, onStudio, onCategory }: Prop
                   )}
 
                   <div className="bk-nav">
-                    <button type="button" className="button button--gold button--lg" disabled={!service} onClick={() => go(1)}>
+                    <button type="button" className="button button--gold button--lg" disabled={!service || staffOptions.length === 0} onClick={() => go(1)}>
                       Choose a time <ArrowIcon />
                     </button>
                   </div>
@@ -326,14 +357,14 @@ export function BookingFlow({ studioId, categoryId, onStudio, onCategory }: Prop
 
                   <fieldset>
                     <legend>Time {date && <span>· {fmtDate(date)}</span>}</legend>
-                    {slotsLoading || slots === null ? (
+                    {slots === null ? (
                       <div className="bk-loading" aria-live="polite">Finding open times…</div>
-                    ) : groups.length === 0 ? (
+                    ) : groups.length === 0 && !slotsLoading ? (
                       <div className="bk-empty">
                         <p>No open times on this day. Please try another date{staffId !== 'any' ? ' or choose “First available”' : ''}.</p>
                       </div>
                     ) : (
-                      <div className="bk-times">
+                      <div className={`bk-times${slotsLoading ? ' is-loading' : ''}`} aria-busy={slotsLoading}>
                         {groups.map((g) => (
                           <div key={g.label}>
                             <p>{g.label}</p>

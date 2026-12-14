@@ -1,3 +1,4 @@
+import { bookingServiceNames } from '../booking/slots';
 import { useMemo, useState } from 'react';
 import { api } from '../booking';
 import { addDays, fmtDate, fmtTime, nowSast, toMinutes, todaySast, weekday } from '../booking/time';
@@ -33,7 +34,6 @@ export function CalendarPage() {
   const top = (m: number) => (m - dayStart) * PX_PER_MIN;
   const visible = bookings.filter((b) => showCancelled || b.status !== 'cancelled');
   const now = nowSast();
-  const svc = (id: string) => data.services.find((s) => s.id === id);
   const totals = visible.filter((b) => b.status !== 'cancelled');
 
   const clickColumn = (staffId: string, e: React.MouseEvent<HTMLDivElement>) => {
@@ -140,7 +140,7 @@ export function CalendarPage() {
                       onClick={() => setOpen(b)}
                     >
                       <strong>{b.client.name}</strong>
-                      <small>{fmtTime(b.start)}–{fmtTime(b.end)} · {svc(b.serviceId)?.name}</small>
+                      <small>{fmtTime(b.start)}–{fmtTime(b.end)} · {bookingServiceNames(data, b)}</small>
                     </button>
                   ))}
               </div>

@@ -3,6 +3,7 @@ import { api } from '../booking';
 import { fmtDate, fmtDuration, fmtPrice, fmtTime, todaySast, weekday } from '../booking/time';
 import type { Booking, BookingStatus } from '../booking/types';
 import { serviceCategories } from '../data/site';
+import { bookingServiceIds, bookingServiceNames, combineServices } from '../booking/slots';
 import { useAdmin, waNumber } from './context';
 import { Drawer, Field, StatusPill, timeOptions } from './ui';
 
@@ -22,7 +23,7 @@ export function BookingDrawer({ booking, preset, onClose }: Props) {
     name: booking?.client.name ?? '',
     phone: booking?.client.phone ?? '',
     email: booking?.client.email ?? '',
-    serviceId: booking?.serviceId ?? '',
+    serviceIds: booking ? bookingServiceIds(booking) : ([] as string[]),
     staffId: booking?.staffId ?? preset?.staffId ?? studioStaff[0]?.id ?? '',
     date: booking?.date ?? preset?.date ?? todaySast(),
     start: booking?.start ?? preset?.start ?? 10 * 60,
@@ -32,26 +33,30 @@ export function BookingDrawer({ booking, preset, onClose }: Props) {
   const [busy, setBusy] = useState(false);
   const set = (patch: Partial<typeof form>) => setForm((f) => ({ ...f, ...patch }));
 
-  const service = data.services.find((s) => s.id === (editing ? form.serviceId : booking?.serviceId));
+  const combo = combineServices(data, editing ? form.serviceIds : booking ? bookingServiceIds(booking) : []);
   const staff = data.staff.find((s) => s.id === (editing ? form.staffId : booking?.staffId));
   const staffMember = data.staff.find((s) => s.id === form.staffId);
   const serviceChoices = data.services.filter(
-    (s) => (s.active && s.bookable && (!staffMember || staffMember.categories.includes(s.categoryId))) || s.id === booking?.serviceId,
+    (s) => (s.active && s.bookable && (!staffMember || staffMember.categories.includes(s.categoryId))) || form.serviceIds.includes(s.id),
   );
+  const toggleService = (id: string) => {
+    const ids = form.serviceIds.includes(id) ? form.serviceIds.filter((x) => x !== id) : [...form.serviceIds, id];
+    set({ serviceIds: ids, price: combineServices(data, ids)?.price ?? 0 });
+  };
   const hours = studio.hours[weekday(form.date)];
 
   const save = async () => {
-    if (!form.serviceId) return;
+    if (!form.serviceIds.length) return;
     setBusy(true);
     const payload = {
       studioId: studio.id,
-      serviceId: form.serviceId,
+      serviceIds: form.serviceIds,
       staffId: form.staffId,
       date: form.date,
       start: Number(form.start),
       client: { name: form.name, phone: form.phone, email: form.email || undefined },
       notes: form.notes,
-      price: Number(form.price) || service?.price || 0,
+      price: Number(form.price) || combo?.price || 0,
     };
     const result = isNew
       ? await run(() => api.adminCreateBooking(payload), 'Booking added')
@@ -70,7 +75,7 @@ export function BookingDrawer({ booking, preset, onClose }: Props) {
   const footer = editing ? (
     <>
       <button type="button" className="adm-btn" onClick={isNew ? onClose : () => setEditing(false)}>Cancel</button>
-      <button type="button" className="adm-btn adm-btn--primary" onClick={save} disabled={busy || !form.serviceId || !form.name || !form.phone}>
+      <button type="button" className="adm-btn adm-btn--primary" onClick={save} disabled={busy || !form.serviceIds.length || !form.name || !form.phone}>
         {busy ? 'Saving…' : isNew ? 'Add booking' : 'Save changes'}
       </button>
     </>
@@ -104,7 +109,7 @@ export function BookingDrawer({ booking, preset, onClose }: Props) {
               target="_blank"
               rel="noreferrer"
               href={`https://wa.me/${waNumber(booking.client.phone)}?text=${encodeURIComponent(
-                `Hi ${booking.client.name.split(' ')[0]}, this is Aurelia ${studio.name}. Just a reminder of your ${service?.name ?? 'appointment'} on ${fmtDate(booking.date)} at ${fmtTime(booking.start)}. See you soon!`,
+                `Hi ${booking.client.name.split(' ')[0]}, this is Aurelia ${studio.name}. Just a reminder of your ${bookingServiceNames(data, booking)} on ${fmtDate(booking.date)} at ${fmtTime(booking.start)}. See you soon!`,
               )}`}
             >
               WhatsApp reminder
@@ -112,7 +117,7 @@ export function BookingDrawer({ booking, preset, onClose }: Props) {
             {booking.client.email && <a className="adm-btn adm-btn--sm" href={`mailto:${booking.client.email}`}>Email</a>}
           </div>
           <dl className="adm-dl">
-            <div><dt>Treatment</dt><dd>{service?.name ?? 'Removed service'} <span className="adm-muted">· {fmtDuration(booking.end - booking.start)}</span></dd></div>
+            <div><dt>Treatment</dt><dd>{bookingServiceNames(data, booking)} <span className="adm-muted">· {fmtDuration(booking.end - booking.start)}</span></dd></div>
             <div><dt>When</dt><dd>{fmtDate(booking.date)} · {fmtTime(booking.start)}–{fmtTime(booking.end)}</dd></div>
             <div><dt>With</dt><dd>{staff?.name ?? '—'}</dd></div>
             <div><dt>Studio</dt><dd>{studio.name}</dd></div>
@@ -142,31 +147,30 @@ export function BookingDrawer({ booking, preset, onClose }: Props) {
               ))}
             </select>
           </Field>
-          <Field label="Treatment">
-            <select
-              value={form.serviceId}
-              onChange={(e) => {
-                const svc = data.services.find((s) => s.id === e.target.value);
-                set({ serviceId: e.target.value, price: svc?.price ?? 0 });
-              }}
-            >
-              <option value="">Choose…</option>
+          <div className="adm-field adm-field--wide">
+            <span>Treatments {combo && <em className="adm-muted">· {fmtDuration(combo.durationMin)} · R{combo.price.toLocaleString('en-ZA')}</em>}</span>
+            <div className="adm-svc-pick">
               {serviceCategories.map((c) => {
                 const items = serviceChoices.filter((s) => s.categoryId === c.id);
                 return items.length ? (
-                  <optgroup key={c.id} label={c.label}>
+                  <div key={c.id}>
+                    <small>{c.label}</small>
                     {items.map((s) => (
-                      <option key={s.id} value={s.id}>{s.name} · {fmtDuration(s.durationMin)}</option>
+                      <label key={s.id} className={form.serviceIds.includes(s.id) ? 'is-on' : ''}>
+                        <input type="checkbox" checked={form.serviceIds.includes(s.id)} onChange={() => toggleService(s.id)} />
+                        <span>{s.name}</span>
+                        <em>{fmtDuration(s.durationMin)}</em>
+                      </label>
                     ))}
-                  </optgroup>
+                  </div>
                 ) : null;
               })}
-            </select>
-          </Field>
+            </div>
+          </div>
           <Field label="Date" hint={hours ? `Open ${hours.open}–${hours.close}` : 'Studio closed on this day'}>
             <input type="date" value={form.date} onChange={(e) => set({ date: e.target.value })} />
           </Field>
-          <Field label="Start time" hint={service ? `Ends ${fmtTime(Number(form.start) + service.durationMin)}` : undefined}>
+          <Field label="Start time" hint={combo ? `Ends ${fmtTime(Number(form.start) + combo.durationMin)}` : undefined}>
             <select value={form.start} onChange={(e) => set({ start: Number(e.target.value) })}>
               {timeOptions().map((t) => (
                 <option key={t} value={t}>{fmtTime(t)}</option>

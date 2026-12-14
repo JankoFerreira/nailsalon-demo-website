@@ -1498,7 +1498,10 @@ section[data-word]::before,
    Booking system, mobile menu and desktop zoom
    --------------------------------------------------------------------------- */
 
-/* Online booking box inside the "Your experience is waiting" section */
+/* Online booking box inside the "Your experience is waiting" section.
+   Content starts at the top (not vertically centred) so the box doesn't jump when it changes height. */
+.booking > div:last-child { justify-content: flex-start; }
+.booking .bk-wrap { overflow-anchor: none; }
 .booking .bk-wrap { width: min(660px, 100%); margin: 26px auto 0; text-align: left; }
 .booking .bk { max-width: none; background: rgba(33, 10, 24, 0.62); backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px); }
 .booking .bk-demo { text-align: center; }
